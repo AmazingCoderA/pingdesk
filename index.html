@@ -42,7 +42,7 @@
     --border-strong: rgba(163, 255, 234, 0.18);
     --text: #e9f7f3;
     --muted: #90aaa4;
-    --faint: #5f7a75;
+    --faint: #6a8781;
     --accent: #2dd4bf;
     --accent-2: #34d399;
     --accent-soft: rgba(45, 212, 191, 0.14);
@@ -67,7 +67,7 @@
     --border-strong: rgba(7, 52, 44, 0.18);
     --text: #0a211d;
     --muted: #4d6d66;
-    --faint: #76918b;
+    --faint: #58726b;
     --accent: #0f9e8c;
     --accent-2: #0e9f6e;
     --accent-soft: rgba(15, 158, 140, 0.12);
@@ -899,7 +899,7 @@
 
 <main class="page">
   <header class="topbar">
-    <a class="brand" href="./" aria-label="PingDesk home">
+    <a class="brand" href="./">
       <span class="brand-mark"><svg class="ic" style="stroke-width:2.2"><use href="#i-pulse"/></svg></span>
       <span>
         <span class="brand-name">PingDesk</span>
@@ -942,10 +942,10 @@
       </div>
     </div>
     <div class="hero-run">
-      <button class="run-btn" id="run" type="button" aria-label="Ping all targets">
+      <button class="run-btn" id="run" type="button">
         <svg class="ic" style="stroke-width:2"><use href="#i-pulse"/></svg>
         <span class="run-label" id="run-label">Ping all</span>
-        <kbd class="run-kbd">R</kbd>
+        <kbd class="run-kbd" aria-hidden="true">R</kbd>
       </button>
       <label class="auto" for="auto-select">
         Auto
@@ -1427,7 +1427,6 @@
     document.body.classList.toggle('is-running', isRunning);
     els.run.disabled = isRunning;
     els.runLabel.textContent = isRunning ? 'Pinging…' : RUN_LABEL;
-    els.run.setAttribute('aria-label', isRunning ? 'Pinging all targets' : RUN_LABEL);
   }
 
   /* ------------------------------------------------------------------ *
@@ -1787,8 +1786,7 @@
       if (!card.refs.details.hidden) return;
       card.refs.updated.textContent = timeAgo(target.last.ts);
     });
-    if (state.lastRun) els.targetsHint.textContent = 'Checked ' + timeAgo(state.lastRun) + ' · 5 probes';
-  }
+    if (state.lastRun && !runningAll) els.targetsHint.textContent = 'Checked ' + timeAgo(state.lastRun) + ' · 5 probes';  }
 
   /* ------------------------------------------------------------------ *
    *  Auto refresh

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="PingDesk">
+  <defs>
+    <linearGradient id="pd" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6ef5dc"/>
+      <stop offset=".55" stop-color="#34d399"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14.5" fill="url(#pd)"/>
+  <path d="M10 33.5h10.5l4.6-12 7.4 24 5.5-18 4 6H54"
+        fill="none" stroke="#04110e" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

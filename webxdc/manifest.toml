@@ -1,0 +1,8 @@
+name = "PingDesk"
+summary = "Network pulse: Delta Chat relay, Google and your sites"
+description = """Measure HTTP round-trip time to the Delta Chat relay, Google and any site you add.
+
+webxdc mini apps are network-isolated by design, so live pings run in the web app. This container shows the dashboard and a one-tap link to the browser version."""
+author = "AmazingCoderA"
+license = "MIT"
+source_code_url = "https://github.com/AmazingCoderA/pingdesk"

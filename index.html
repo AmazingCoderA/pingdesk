@@ -1,0 +1,2149 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#060d10">
+<meta name="description" content="PingDesk — a tiny network pulse for the Delta Chat relay, Google and any site you add. Five probes, honest HTTP round-trip metrics, no backend.">
+<meta property="og:title" content="PingDesk — network pulse">
+<meta property="og:description" content="Ping the Delta Chat relay, Google and any site you add. Five probes, honest HTTP round-trip metrics, no backend.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://amazingcodera.github.io/pingdesk/">
+<meta property="og:image" content="https://amazingcodera.github.io/pingdesk/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="PingDesk — network pulse">
+<meta name="twitter:description" content="A tiny webxdc-friendly latency dashboard for the Delta Chat relay, Google and your own sites.">
+<meta name="twitter:image" content="https://amazingcodera.github.io/pingdesk/icons/icon-512.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>PingDesk</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="icons/favicon.ico" type="image/x-icon">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>
+  try {
+    var savedTheme = localStorage.getItem('pingdesk:theme');
+    document.documentElement.dataset.theme = savedTheme === 'light' || savedTheme === 'dark'
+      ? savedTheme
+      : (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  } catch (e) { /* storage may be unavailable */ }
+</script>
+<style>
+  :root {
+    --bg: #060d10;
+    --bg-deep: #04090b;
+    --panel: rgba(13, 25, 30, 0.72);
+    --panel-solid: #0c171c;
+    --panel-raise: rgba(24, 41, 47, 0.55);
+    --border: rgba(163, 255, 234, 0.10);
+    --border-strong: rgba(163, 255, 234, 0.18);
+    --text: #e9f7f3;
+    --muted: #90aaa4;
+    --faint: #5f7a75;
+    --accent: #2dd4bf;
+    --accent-2: #34d399;
+    --accent-soft: rgba(45, 212, 191, 0.14);
+    --good: #34d399;
+    --fair: #fbbf24;
+    --slow: #fb923c;
+    --bad: #fb7185;
+    --info: #60a5fa;
+    --shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.9);
+    --radius: 22px;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  html[data-theme="light"] {
+    --bg: #eef5f2;
+    --bg-deep: #e3eeea;
+    --panel: rgba(255, 255, 255, 0.78);
+    --panel-solid: #ffffff;
+    --panel-raise: rgba(255, 255, 255, 0.92);
+    --border: rgba(7, 52, 44, 0.10);
+    --border-strong: rgba(7, 52, 44, 0.18);
+    --text: #0a211d;
+    --muted: #4d6d66;
+    --faint: #76918b;
+    --accent: #0f9e8c;
+    --accent-2: #0e9f6e;
+    --accent-soft: rgba(15, 158, 140, 0.12);
+    --good: #0e9f6e;
+    --fair: #b7791f;
+    --slow: #c05621;
+    --bad: #d63f5c;
+    --info: #2563eb;
+    --shadow: 0 24px 50px -30px rgba(16, 72, 62, 0.45);
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  [hidden] { display: none !important; }
+
+  body::before,
+  body::after {
+    content: "";
+    position: fixed;
+    z-index: -2;
+    border-radius: 50%;
+    filter: blur(90px);
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  body::before {
+    width: 52vw;
+    height: 52vw;
+    min-width: 420px;
+    min-height: 420px;
+    top: -22vw;
+    right: -12vw;
+    background: radial-gradient(circle at 40% 40%, rgba(45, 212, 191, 0.30), transparent 68%);
+  }
+  body::after {
+    width: 44vw;
+    height: 44vw;
+    min-width: 360px;
+    min-height: 360px;
+    bottom: -20vw;
+    left: -14vw;
+    background: radial-gradient(circle at 50% 50%, rgba(96, 165, 250, 0.20), transparent 68%);
+  }
+  html[data-theme="light"] body::before { opacity: 0.35; }
+  html[data-theme="light"] body::after { opacity: 0.22; }
+
+  ::selection { background: var(--accent-soft); color: var(--text); }
+
+  a { color: inherit; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: none; }
+  button:disabled { cursor: not-allowed; }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .page {
+    width: min(1120px, 100%);
+    margin: 0 auto;
+    padding: 24px clamp(16px, 3.2vw, 34px) 48px;
+    padding-top: max(24px, env(safe-area-inset-top));
+    padding-bottom: max(48px, env(safe-area-inset-bottom));
+  }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: clamp(28px, 5vw, 48px);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    text-decoration: none;
+  }
+  .brand-mark {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    color: #04110e;
+    background: linear-gradient(145deg, #5eead4, #34d399 55%, #22d3ee);
+    box-shadow: 0 10px 26px -10px rgba(45, 212, 191, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  }
+  .brand-mark svg { width: 25px; height: 25px; }
+  .brand-name {
+    display: block;
+    font-size: 17px;
+    font-weight: 720;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+  .brand-tag {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--faint);
+    font-weight: 600;
+  }
+  .topbar-spacer { flex: 1 1 auto; }
+  .top-actions { display: flex; align-items: center; gap: 8px; }
+
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--muted);
+    transition: color .18s ease, border-color .18s ease, transform .18s ease, background .18s ease;
+  }
+  .icon-btn:hover { color: var(--text); border-color: var(--border-strong); transform: translateY(-1px); }
+  .icon-btn:active { transform: translateY(0); }
+  .icon-btn.danger:hover { color: var(--bad); border-color: rgba(251, 113, 133, 0.4); }
+  .ic { width: 18px; height: 18px; display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .ic.fill { fill: currentColor; stroke: none; }
+
+  /* ---------- sandbox banner ---------- */
+  .sandbox {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 14px;
+    align-items: center;
+    padding: 16px 18px;
+    margin-bottom: 22px;
+    border-radius: 18px;
+    border: 1px solid rgba(251, 191, 36, 0.30);
+    background: linear-gradient(120deg, rgba(251, 191, 36, 0.10), rgba(45, 212, 191, 0.06));
+    animation: rise .5s cubic-bezier(.2, .7, .2, 1) both;
+  }
+  .sandbox-icon {
+    width: 40px; height: 40px;
+    display: grid; place-items: center;
+    border-radius: 12px;
+    color: var(--fair);
+    background: rgba(251, 191, 36, 0.12);
+  }
+  .sandbox b { display: block; font-size: 14px; letter-spacing: -0.01em; }
+  .sandbox p { margin: 2px 0 4px; font-size: 13px; color: var(--muted); }
+  .sandbox-url {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--text);
+    background: rgba(0, 0, 0, 0.22);
+    padding: 2px 6px;
+    border-radius: 6px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  html[data-theme="light"] .sandbox-url { background: rgba(7, 52, 44, 0.08); }
+  .sandbox .icon-btn { flex: 0 0 auto; }
+
+  /* ---------- hero ---------- */
+  .hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: clamp(24px, 4vw, 56px);
+    align-items: center;
+    padding: clamp(24px, 4vw, 40px);
+    border-radius: calc(var(--radius) + 8px);
+    border: 1px solid var(--border);
+    background:
+      radial-gradient(120% 150% at 90% 0%, rgba(45, 212, 191, 0.10), transparent 55%),
+      linear-gradient(160deg, var(--panel-raise), var(--panel));
+    box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    overflow: hidden;
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    inset: auto -20% -60% 30%;
+    height: 60%;
+    background: radial-gradient(ellipse at center, rgba(34, 211, 238, 0.12), transparent 70%);
+    pointer-events: none;
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+  .live-dot {
+    position: relative;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 0 4px rgba(45, 212, 191, 0.14);
+  }
+  .live-dot::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    opacity: 0.45;
+    animation: halo 2.6s ease-out infinite;
+  }
+  .hero h1 {
+    margin: 0 0 10px;
+    font-size: clamp(30px, 5vw, 52px);
+    line-height: 1.03;
+    letter-spacing: -0.035em;
+    font-weight: 760;
+    max-width: 16ch;
+    text-wrap: balance;
+  }
+  .hero[data-tone="good"] h1 { color: var(--text); }
+  .hero[data-tone="warn"] .eyebrow { color: var(--fair); }
+  .hero[data-tone="bad"] .eyebrow { color: var(--bad); }
+  .hero[data-tone="checking"] .eyebrow { color: var(--info); }
+  .hero-sub {
+    margin: 0 0 26px;
+    color: var(--muted);
+    font-size: 14.5px;
+    max-width: 46ch;
+  }
+  .hero-sub strong { color: var(--text); font-weight: 600; }
+
+  .summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0;
+    border-top: 1px solid var(--border);
+    padding-top: 18px;
+  }
+  .stat {
+    padding-right: 26px;
+    margin-right: 26px;
+    border-right: 1px solid var(--border);
+    min-width: 84px;
+  }
+  .stat:last-child { border-right: 0; margin-right: 0; padding-right: 0; }
+  .stat span {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--faint);
+    font-weight: 650;
+    margin-bottom: 4px;
+  }
+  .stat b {
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat b .unit { font-size: 12px; color: var(--faint); margin-left: 2px; }
+
+  .hero-run { display: flex; flex-direction: column; align-items: center; gap: 12px; position: relative; z-index: 1; }
+  .run-btn {
+    position: relative;
+    width: clamp(128px, 15vw, 158px);
+    height: clamp(128px, 15vw, 158px);
+    border-radius: 50%;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 4px;
+    color: #04110e;
+    background: linear-gradient(150deg, #7ff7dd, #34d399 55%, #22d3ee);
+    box-shadow:
+      0 20px 50px -18px rgba(45, 212, 191, 0.55),
+      0 2px 0 rgba(255, 255, 255, 0.55) inset,
+      0 -10px 24px rgba(4, 45, 38, 0.28) inset;
+    transition: transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s ease, filter .25s ease;
+    user-select: none;
+  }
+  .run-btn:hover { transform: translateY(-3px) scale(1.015); box-shadow: 0 28px 60px -18px rgba(45, 212, 191, 0.65), 0 2px 0 rgba(255, 255, 255, 0.6) inset; }
+  .run-btn:active { transform: translateY(0) scale(0.985); }
+  .run-btn svg { width: 30px; height: 30px; }
+  .run-label { font-size: 14px; font-weight: 750; letter-spacing: 0.02em; }
+  .run-kbd {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: rgba(4, 23, 19, 0.62);
+    border: 1px solid rgba(4, 23, 19, 0.28);
+    border-radius: 5px;
+    padding: 0 4px;
+    line-height: 1.4;
+  }
+  .run-btn::before {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, transparent 0 60%, rgba(255, 255, 255, 0.95) 76%, transparent 88%);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+    opacity: 0;
+    transition: opacity .25s ease;
+    pointer-events: none;
+  }
+  .is-running .run-btn::before { opacity: 0.9; animation: spin 1.4s linear infinite; }
+  .is-running .run-btn { filter: saturate(0.85) brightness(0.96); }
+  .is-running .run-btn svg { animation: breathe 1.4s ease-in-out infinite; }
+
+  .auto {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--faint);
+  }
+  .auto select {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    border-radius: 9px;
+    padding: 6px 26px 6px 10px;
+    font-size: 12px;
+    color: var(--muted);
+    background-image: linear-gradient(45deg, transparent 50%, var(--faint) 50%), linear-gradient(135deg, var(--faint) 50%, transparent 50%);
+    background-position: calc(100% - 13px) 52%, calc(100% - 9px) 52%;
+    background-size: 4px 4px, 4px 4px;
+    background-repeat: no-repeat;
+  }
+  .auto select:hover { color: var(--text); border-color: var(--border-strong); }
+  .is-xdc .auto { display: none; }
+
+  /* ---------- grid ---------- */
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 34px 2px 14px;
+  }
+  .section-head h2 {
+    margin: 0;
+    font-size: 13px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--faint);
+    font-weight: 650;
+  }
+  .section-head .hint { font-size: 12px; color: var(--faint); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(288px, 1fr));
+    gap: 16px;
+  }
+
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 20px 16px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: linear-gradient(170deg, var(--panel-raise), var(--panel) 72%);
+    box-shadow: 0 18px 40px -32px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    transition: border-color .22s ease, transform .22s ease, box-shadow .22s ease;
+    animation: rise .55s cubic-bezier(.2, .7, .2, 1) both;
+    animation-delay: calc(var(--i, 0) * 55ms);
+    overflow: hidden;
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.65;
+  }
+  .card:hover { transform: translateY(-2px); border-color: var(--border-strong); box-shadow: 0 26px 48px -32px rgba(0, 0, 0, 0.95); }
+  .card[data-status="down"] { border-color: rgba(251, 113, 133, 0.26); }
+  .card[data-status="down"]::before { background: linear-gradient(90deg, transparent, var(--bad), transparent); }
+  .card[data-status="slow"]::before, .card[data-status="fair"]::before, .card[data-status="unstable"]::before { background: linear-gradient(90deg, transparent, var(--fair), transparent); }
+
+  .card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .glyph {
+    width: 40px; height: 40px;
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 750;
+    color: #04110e;
+    background: linear-gradient(145deg, #ffffff33, transparent), var(--accent);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 6px 14px -8px var(--accent);
+    text-transform: uppercase;
+  }
+  .ident { min-width: 0; flex: 1 1 auto; }
+  .ident .label {
+    display: block;
+    font-size: 14.5px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ident .host {
+    display: block;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--faint);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pill {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 8px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 650;
+    letter-spacing: 0.03em;
+    color: var(--muted);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  html[data-theme="light"] .pill { background: rgba(7, 52, 44, 0.04); }
+  .pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
+  .card[data-status="good"] .pill { color: var(--good); background: rgba(52, 211, 153, 0.10); border-color: rgba(52, 211, 153, 0.22); }
+  .card[data-status="good"] .pill .dot { background: var(--good); box-shadow: 0 0 8px var(--good); }
+  .card[data-status="fair"] .pill { color: var(--fair); background: rgba(251, 191, 36, 0.10); border-color: rgba(251, 191, 36, 0.22); }
+  .card[data-status="fair"] .pill .dot { background: var(--fair); box-shadow: 0 0 8px var(--fair); }
+  .card[data-status="slow"] .pill, .card[data-status="unstable"] .pill { color: var(--slow); background: rgba(251, 146, 60, 0.10); border-color: rgba(251, 146, 60, 0.24); }
+  .card[data-status="slow"] .pill .dot, .card[data-status="unstable"] .pill .dot { background: var(--slow); box-shadow: 0 0 8px var(--slow); }
+  .card[data-status="down"] .pill { color: var(--bad); background: rgba(251, 113, 133, 0.10); border-color: rgba(251, 113, 133, 0.24); }
+  .card[data-status="down"] .pill .dot { background: var(--bad); box-shadow: 0 0 8px var(--bad); }
+  .card[data-status="checking"] .pill { color: var(--info); background: rgba(96, 165, 250, 0.10); border-color: rgba(96, 165, 250, 0.22); }
+  .card[data-status="checking"] .pill .dot { background: var(--info); animation: pulse 1s ease-in-out infinite; }
+  .card[data-status="sandbox"] .pill { color: var(--fair); background: rgba(251, 191, 36, 0.08); border-color: rgba(251, 191, 36, 0.18); }
+  .card[data-status="sandbox"] .pill .dot { background: var(--fair); }
+
+  .read { display: flex; align-items: flex-end; gap: 14px; margin-bottom: 18px; }
+  .big {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    min-width: 0;
+    line-height: 1;
+  }
+  .big .ms {
+    font-family: var(--mono);
+    font-size: clamp(38px, 4.6vw, 48px);
+    font-weight: 650;
+    letter-spacing: -0.05em;
+    font-variant-numeric: tabular-nums;
+    transition: color .2s ease;
+  }
+  .big .unit { font-family: var(--mono); font-size: 13px; color: var(--faint); }
+  .card[data-status="down"] .big .ms { color: var(--bad); }
+  .card[data-status="unstable"] .big .ms { color: var(--slow); }
+  .card[data-status="sandbox"] .big .ms, .card[data-status="idle"] .big .ms { color: var(--faint); }
+
+  .spark { width: 100%; flex: 1 1 45%; height: 50px; min-width: 90px; overflow: visible; }
+  .spark-base {
+    fill: none;
+    stroke: var(--border-strong);
+    stroke-width: 1;
+    stroke-dasharray: 3 5;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.7;
+  }
+  .spark-line {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.95;
+    transition: opacity .2s ease;
+  }
+  .spark-area { fill: var(--accent); opacity: 0.13; stroke: none; }
+  .spark-dot { fill: var(--accent); filter: drop-shadow(0 0 5px var(--accent)); }
+  .card[data-status="down"] .spark-line, .card[data-status="down"] .spark-dot { stroke: var(--bad); fill: var(--bad); }
+  .card[data-status="down"] .spark-area { fill: var(--bad); }
+  .card[data-status="unstable"] .spark-line, .card[data-status="unstable"] .spark-dot { stroke: var(--slow); fill: var(--slow); }
+  .card[data-status="unstable"] .spark-area { fill: var(--slow); }
+  .card[data-status="idle"] .spark, .card[data-status="sandbox"] .spark { opacity: 0.28; }
+  .card.is-running .spark-line { opacity: 0.4; }
+  .card.stale .big .ms { opacity: 0.55; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+  .stats div { min-width: 0; }
+  .stats span {
+    display: block;
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--faint);
+    font-weight: 650;
+    margin-bottom: 2px;
+  }
+  .stats b {
+    display: block;
+    font-family: var(--mono);
+    font-size: 13.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .card[data-status="good"] .stats b { color: var(--text); }
+  .stats b.is-bad { color: var(--bad); }
+
+  .card-foot { display: flex; align-items: center; gap: 10px; margin-top: auto; }
+  .updated {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 11.5px;
+    color: var(--faint);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tools { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+  .tools .icon-btn { width: 32px; height: 32px; border-radius: 9px; }
+  .tools .icon-btn .ic { width: 15px; height: 15px; }
+  .ghost-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    font-size: 12px;
+    font-weight: 550;
+    color: var(--muted);
+    transition: color .18s ease, background .18s ease, border-color .18s ease;
+    text-decoration: none;
+  }
+  .ghost-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); border-color: var(--border); }
+  html[data-theme="light"] .ghost-btn:hover { background: rgba(7, 52, 44, 0.05); }
+  .ghost-btn[aria-expanded="true"] { color: var(--text); background: var(--accent-soft); }
+  .ghost-btn:disabled { opacity: 0.45; }
+
+  .details {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border);
+    animation: rise .25s ease both;
+  }
+  .probes {
+    list-style: none;
+    margin: 0 0 10px;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+    gap: 6px;
+  }
+  .probes li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 7px 9px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid var(--border);
+  }
+  html[data-theme="light"] .probes li { background: rgba(7, 52, 44, 0.035); }
+  .probes span { font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); }
+  .probes b { font-family: var(--mono); font-size: 12px; font-weight: 600; }
+  .probes b.bad { color: var(--bad); }
+  .detail-meta, .detail-url { margin: 0 0 4px; font-size: 11px; color: var(--faint); }
+  .detail-url code {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .detail-empty { margin: 0; font-size: 12px; color: var(--faint); }
+
+  .empty {
+    grid-column: 1 / -1;
+    padding: 34px 22px;
+    text-align: center;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius);
+    color: var(--muted);
+    font-size: 14px;
+    background: linear-gradient(160deg, var(--panel-raise), transparent);
+  }
+  .empty b { display: block; color: var(--text); margin-bottom: 4px; }
+
+  /* ---------- add form ---------- */
+  .add {
+    margin-top: 28px;
+    padding: 18px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: linear-gradient(160deg, var(--panel-raise), var(--panel));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  }
+  .add-form { display: flex; gap: 10px; }
+  .field {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px;
+    border-radius: 13px;
+    border: 1px solid var(--border);
+    background: rgba(0, 0, 0, 0.18);
+    transition: border-color .18s ease, box-shadow .18s ease;
+    min-width: 0;
+  }
+  html[data-theme="light"] .field { background: rgba(255, 255, 255, 0.7); }
+  .field:focus-within { border-color: rgba(45, 212, 191, 0.5); box-shadow: 0 0 0 4px var(--accent-soft); }
+  .field .ic { color: var(--faint); flex: 0 0 auto; }
+  .field input {
+    width: 100%;
+    min-width: 0;
+    height: 46px;
+    border: 0;
+    background: transparent;
+    font-size: 14px;
+    color: var(--text);
+  }
+  .field input::placeholder { color: var(--faint); }
+  .field input:focus { outline: none; }
+  .btn-primary {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 46px;
+    padding: 0 18px;
+    border-radius: 13px;
+    font-size: 13.5px;
+    font-weight: 650;
+    color: #04110e;
+    background: linear-gradient(145deg, #6ee7d3, #34d399);
+    box-shadow: 0 10px 24px -14px rgba(45, 212, 191, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    transition: transform .18s ease, filter .18s ease;
+    white-space: nowrap;
+  }
+  .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.04); }
+  .btn-primary .ic { width: 16px; height: 16px; stroke-width: 2.2; }
+
+  .suggest {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+    font-size: 11.5px;
+    color: var(--faint);
+  }
+  .chip {
+    padding: 5px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.03);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--muted);
+    transition: color .15s ease, border-color .15s ease, background .15s ease;
+  }
+  .chip:hover { color: var(--accent); border-color: rgba(45, 212, 191, 0.34); background: var(--accent-soft); }
+
+  .shake { animation: shake .32s ease; }
+
+  /* ---------- footer ---------- */
+  .site-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 34px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+  }
+  .fine {
+    margin: 0;
+    font-size: 11.5px;
+    color: var(--faint);
+    max-width: 52ch;
+  }
+  .foot-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+  .foot-actions .ghost-btn .ic { width: 15px; height: 15px; }
+
+  /* ---------- toast ---------- */
+  .toasts {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: min(440px, calc(100vw - 28px));
+    pointer-events: none;
+  }
+  .toast {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    max-width: 100%;
+    padding: 10px 12px 10px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border-strong);
+    background: var(--panel-solid);
+    box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.6);
+    font-size: 13px;
+    color: var(--text);
+    animation: toast-in .28s cubic-bezier(.2, .8, .2, 1) both;
+    pointer-events: auto;
+  }
+  .toast.is-out { animation: toast-out .22s ease both; }
+  .toast .toast-msg { min-width: 0; }
+  .toast .toast-action {
+    flex: 0 0 auto;
+    color: var(--accent);
+    font-weight: 650;
+    font-size: 12.5px;
+    padding: 4px 8px;
+    border-radius: 7px;
+    background: var(--accent-soft);
+  }
+  .toast.error { border-color: rgba(251, 113, 133, 0.4); }
+  .toast.error .toast-msg { color: var(--bad); }
+
+  /* ---------- animations ---------- */
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes breathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.86); opacity: 0.7; } }
+  @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.7); } }
+  @keyframes halo { 0% { transform: scale(0.55); opacity: 0.5; } 80%, 100% { transform: scale(1.6); opacity: 0; } }
+  @keyframes toast-in { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
+  @keyframes toast-out { to { opacity: 0; transform: translateY(6px) scale(0.98); } }
+  @keyframes shake { 0%, 100% { transform: none; } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+  }
+
+  @media (max-width: 760px) {
+    .hero { grid-template-columns: 1fr; text-align: left; gap: 26px; }
+    .hero h1 { max-width: none; }
+    .hero-run { flex-direction: row; justify-content: flex-start; align-items: center; gap: 18px; }
+    .run-btn { width: 116px; height: 116px; }
+    .run-btn svg { width: 24px; height: 24px; }
+    .run-label { font-size: 13px; }
+    .summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 0; }
+    .stat { padding-right: 0; margin-right: 0; border-right: 0; }
+    .stat:nth-child(odd) { border-right: 1px solid var(--border); }
+    .stat:nth-child(even) { padding-left: 18px; }
+    .sandbox { grid-template-columns: auto 1fr; }
+    .sandbox .sandbox-act { grid-column: 1 / -1; justify-self: start; }
+    .add-form { flex-wrap: wrap; }
+    .btn-primary { width: 100%; justify-content: center; }
+    .grid { grid-template-columns: 1fr; }
+    .site-foot { flex-direction: column; align-items: flex-start; }
+  }
+
+  @media (max-width: 420px) {
+    .page { padding-left: 14px; padding-right: 14px; }
+    .card { padding: 17px 16px 14px; }
+    .stats { gap: 4px; }
+    .stats b { font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
+  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h4l2.5-7 4 14 3-10 2 3h4.5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-.7 4.3"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2z"/></symbol>
+  <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 .7a11.3 11.3 0 0 0-3.6 22c.6.1.8-.2.8-.5v-2c-3.1.7-3.8-1.3-3.8-1.3-.5-1.3-1.2-1.6-1.2-1.6-1-.7.1-.7.1-.7 1.1.1 1.7 1.1 1.7 1.1 1 1.7 2.6 1.2 3.2.9.1-.7.4-1.2.7-1.5-2.5-.3-5.1-1.2-5.1-5.5 0-1.2.4-2.2 1.1-3-.1-.3-.5-1.4.1-3 0 0 1-.3 3.1 1.2a10.7 10.7 0 0 1 5.6 0c2.2-1.5 3.1-1.2 3.1-1.2.6 1.6.2 2.7.1 3 .7.8 1.1 1.8 1.1 3 0 4.3-2.6 5.2-5.1 5.5.4.4.8 1.1.8 2.2v3.3c0 .3.2.6.8.5A11.3 11.3 0 0 0 12 .7z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4.2M8.6 13.4l6.8 4.2"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 20h16"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></symbol>
+</svg>
+
+<main class="page">
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="PingDesk home">
+      <span class="brand-mark"><svg class="ic" style="stroke-width:2.2"><use href="#i-pulse"/></svg></span>
+      <span>
+        <span class="brand-name">PingDesk</span>
+        <span class="brand-tag">Delta Chat edition</span>
+      </span>
+    </a>
+    <span class="topbar-spacer"></span>
+    <div class="top-actions">
+      <button class="icon-btn" id="theme-btn" type="button" aria-label="Toggle theme" title="Toggle theme (T)">
+        <svg class="ic"><use href="#i-moon" id="theme-icon"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/AmazingCoderA/pingdesk" target="_blank" rel="noopener" aria-label="Source on GitHub" title="Source on GitHub">
+        <svg class="ic fill"><use href="#i-github"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <section class="sandbox" id="sandbox" hidden>
+    <span class="sandbox-icon"><svg class="ic"><use href="#i-lock"/></svg></span>
+    <div>
+      <b>Sandboxed inside Delta Chat</b>
+      <p>webxdc mini apps are network-isolated by design — a privacy guarantee, not a bug. The same app in a browser measures real latency.</p>
+      <code class="sandbox-url">amazingcodera.github.io/pingdesk</code>
+    </div>
+    <button class="ghost-btn sandbox-act" id="share-link" type="button">
+      <svg class="ic"><use href="#i-share"/></svg> Share web link
+    </button>
+  </section>
+
+  <section class="hero" id="hero" data-tone="idle" aria-labelledby="hero-status">
+    <div class="hero-main">
+      <div class="eyebrow"><span class="live-dot"></span> Network pulse</div>
+      <h1 id="hero-status">Ready when you are</h1>
+      <p class="hero-sub" id="hero-sub">Five probes per target, measured straight from this device. No backend, no accounts, no tracking.</p>
+      <div class="summary" aria-label="Summary">
+        <div class="stat"><span>Reachable</span><b id="sum-online">—</b></div>
+        <div class="stat"><span>Median</span><b id="sum-median">—</b></div>
+        <div class="stat"><span>Best</span><b id="sum-best">—</b></div>
+        <div class="stat"><span>Loss</span><b id="sum-loss">—</b></div>
+      </div>
+    </div>
+    <div class="hero-run">
+      <button class="run-btn" id="run" type="button" aria-label="Ping all targets">
+        <svg class="ic" style="stroke-width:2"><use href="#i-pulse"/></svg>
+        <span class="run-label" id="run-label">Ping all</span>
+        <kbd class="run-kbd">R</kbd>
+      </button>
+      <label class="auto" for="auto-select">
+        Auto
+        <select id="auto-select">
+          <option value="0">off</option>
+          <option value="15">15s</option>
+          <option value="30" selected>30s</option>
+          <option value="60">1m</option>
+          <option value="300">5m</option>
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <div class="section-head">
+    <h2>Targets</h2>
+    <span class="hint" id="targets-hint">5 probes · HTTP round-trip</span>
+  </div>
+
+  <section class="grid" id="grid" aria-live="polite" aria-label="Ping targets"></section>
+
+  <section class="add" aria-label="Add a site">
+    <form class="add-form" id="add-form" novalidate>
+      <label class="field" for="site-input">
+        <svg class="ic"><use href="#i-globe"/></svg>
+        <input id="site-input" name="site" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Add a site — example.com or https://…" aria-label="Site URL">
+      </label>
+      <button class="btn-primary" type="submit">
+        <svg class="ic"><use href="#i-plus"/></svg> Add site
+      </button>
+    </form>
+    <div class="suggest">
+      <span>Try</span>
+      <button class="chip" type="button" data-url="https://delta.chat/">delta.chat</button>
+      <button class="chip" type="button" data-url="https://chatmail.at/">chatmail.at</button>
+      <button class="chip" type="button" data-url="https://www.cloudflare.com/">cloudflare.com</button>
+      <button class="chip" type="button" data-url="https://www.wikipedia.org/">wikipedia.org</button>
+      <button class="chip" type="button" data-url="https://example.com/">example.com</button>
+    </div>
+  </section>
+
+  <footer class="site-foot">
+    <p class="fine">HTTP round-trip time (TLS + request + first byte), not ICMP. Everything stays in your browser. Delta Chat relay by default: <code>nine.testrun.org</code>.</p>
+    <div class="foot-actions">
+      <button class="ghost-btn" id="copy-report" type="button"><svg class="ic"><use href="#i-copy"/></svg> Copy report</button>
+      <button class="ghost-btn" id="export-json" type="button"><svg class="ic"><use href="#i-download"/></svg> Export JSON</button>
+      <button class="ghost-btn" id="share-app" type="button"><svg class="ic"><use href="#i-share"/></svg> Share</button>
+      <a class="ghost-btn" href="https://github.com/AmazingCoderA/pingdesk" target="_blank" rel="noopener">GitHub <svg class="ic"><use href="#i-arrow"/></svg></a>
+    </div>
+  </footer>
+</main>
+
+<div class="toasts" id="toasts" aria-live="assertive" aria-atomic="true"></div>
+
+<template id="card-template">
+  <article class="card" data-status="idle">
+    <div class="card-head">
+      <span class="glyph" aria-hidden="true"></span>
+      <div class="ident">
+        <span class="label"></span>
+        <span class="host"></span>
+      </div>
+      <span class="pill"><span class="dot"></span><span class="pill-text">Idle</span></span>
+    </div>
+    <div class="read">
+      <div class="big"><span class="ms">—</span><span class="unit">ms</span></div>
+      <svg class="spark" viewBox="0 0 240 50" preserveAspectRatio="none" aria-hidden="true">
+        <path class="spark-base" d="M0 25H240"></path>
+        <path class="spark-area" d=""></path>
+        <path class="spark-line" d=""></path>
+        <circle class="spark-dot" r="2.5" cx="-10" cy="-10"></circle>
+      </svg>
+    </div>
+    <div class="stats">
+      <div><span>min</span><b class="min">—</b></div>
+      <div><span>avg</span><b class="avg">—</b></div>
+      <div><span>jitter</span><b class="jitter">—</b></div>
+      <div><span>loss</span><b class="loss">—</b></div>
+    </div>
+    <div class="card-foot">
+      <span class="updated">Not checked</span>
+      <div class="tools">
+        <button class="icon-btn" type="button" data-act="probe" aria-label="Probe now" title="Probe now"><svg class="ic"><use href="#i-refresh"/></svg></button>
+        <button class="ghost-btn" type="button" data-act="details" aria-expanded="false">Details</button>
+        <button class="icon-btn danger" type="button" data-act="remove" aria-label="Remove target" title="Remove target"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+    </div>
+    <div class="details" hidden>
+      <div class="detail-body"></div>
+    </div>
+  </article>
+</template>
+
+<script src="webxdc.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  /* ------------------------------------------------------------------ *
+   *  Constants & state
+   * ------------------------------------------------------------------ */
+
+  const IS_XDC = !!(window.webxdc && typeof window.webxdc === 'object');
+  const RUN_LABEL = IS_XDC ? 'Try probe' : 'Ping all';
+  const WEB_URL = 'https://amazingcodera.github.io/pingdesk/';
+  const KEY = 'pingdesk:v1';
+  const THEME_KEY = 'pingdesk:theme';
+  const PROBE_COUNT = 5;
+  const PROBE_TIMEOUT = 4000;
+  const PROBE_GAP = 120;
+  const HISTORY_MAX = 60;
+  const MAX_TARGETS = 12;
+  const AUTO_VALUES = [0, 15, 30, 60, 300];
+
+  const PALETTE = ['#34d399', '#60a5fa', '#a78bfa', '#f472b6', '#fbbf24', '#22d3ee', '#fb7185', '#4ade80', '#c084fc', '#f59e0b'];
+
+  const DEFAULT_TARGETS = [
+    { label: 'Delta Chat relay', url: 'https://nine.testrun.org/', accent: PALETTE[0] },
+    { label: 'Google', url: 'https://www.google.com/generate_204', accent: PALETTE[1] },
+    { label: 'GitHub', url: 'https://github.com/', accent: PALETTE[2] }
+  ];
+
+  const state = {
+    targets: [],
+    settings: { auto: 30 },
+    lastRun: 0
+  };
+
+  let runningAll = false;
+  let autoTimer = null;
+  let tickTimer = null;
+  const cards = new Map();
+
+  const els = {
+    hero: document.getElementById('hero'),
+    heroStatus: document.getElementById('hero-status'),
+    heroSub: document.getElementById('hero-sub'),
+    sumOnline: document.getElementById('sum-online'),
+    sumMedian: document.getElementById('sum-median'),
+    sumBest: document.getElementById('sum-best'),
+    sumLoss: document.getElementById('sum-loss'),
+    grid: document.getElementById('grid'),
+    targetsHint: document.getElementById('targets-hint'),
+    run: document.getElementById('run'),
+    runLabel: document.getElementById('run-label'),
+    auto: document.getElementById('auto-select'),
+    form: document.getElementById('add-form'),
+    input: document.getElementById('site-input'),
+    themeBtn: document.getElementById('theme-btn'),
+    themeIcon: document.getElementById('theme-icon'),
+    sandbox: document.getElementById('sandbox'),
+    shareLink: document.getElementById('share-link'),
+    toasts: document.getElementById('toasts'),
+    copyReport: document.getElementById('copy-report'),
+    exportJson: document.getElementById('export-json'),
+    shareApp: document.getElementById('share-app')
+  };
+
+  /* ------------------------------------------------------------------ *
+   *  Small helpers
+   * ------------------------------------------------------------------ */
+
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  function uid() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+      return window.crypto.randomUUID();
+    }
+    return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+  }
+
+  function clamp(n, min, max) { return Math.min(max, Math.max(min, n)); }
+
+  function fmtMs(value) {
+    if (value == null || !Number.isFinite(value)) return '—';
+    return value < 10 ? value.toFixed(1) : String(Math.round(value));
+  }
+
+  function medianOf(values) {
+    const sorted = values.slice().sort((a, b) => a - b);
+    if (!sorted.length) return null;
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  }
+
+  function jitterOf(values) {
+    if (values.length < 2) return 0;
+    let total = 0;
+    for (let i = 1; i < values.length; i++) total += Math.abs(values[i] - values[i - 1]);
+    return total / (values.length - 1);
+  }
+
+  function timeAgo(ts) {
+    if (!ts) return 'not yet';
+    const seconds = Math.max(0, Math.round((Date.now() - ts) / 1000));
+    if (seconds < 2) return 'just now';
+    if (seconds < 60) return seconds + 's ago';
+    const minutes = Math.round(seconds / 60);
+    if (minutes < 60) return minutes + 'm ago';
+    const hours = Math.round(minutes / 60);
+    if (hours < 24) return hours + 'h ago';
+    return Math.round(hours / 24) + 'd ago';
+  }
+
+  function normalizeUrl(raw) {
+    let value = String(raw == null ? '' : raw).trim();
+    if (!value) return null;
+    if (value.startsWith('//')) value = 'https:' + value;
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(value)) value = 'https://' + value;
+    let url;
+    try { url = new URL(value); } catch (e) { return null; }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    if (!url.hostname || !/^[a-z0-9.-]+$/i.test(url.hostname)) return null;
+    if (url.hostname !== 'localhost' && !url.hostname.includes('.')) return null;
+    return url;
+  }
+
+  function cleanUrl(url) {
+    return url.origin + (url.pathname === '/' ? '/' : url.pathname) + (url.search || '');
+  }
+
+  function hostOf(url) {
+    try { return new URL(url).host; } catch (e) { return url; }
+  }
+
+  function guessLabel(url) {
+    const host = url.hostname.replace(/^www\./, '');
+    const known = {
+      'nine.testrun.org': 'Delta Chat relay',
+      'delta.chat': 'Delta Chat',
+      'chatmail.at': 'Chatmail',
+      'google.com': 'Google',
+      'github.com': 'GitHub',
+      'cloudflare.com': 'Cloudflare',
+      'wikipedia.org': 'Wikipedia',
+      'example.com': 'Example'
+    };
+    return known[host] || host;
+  }
+
+  function statusOf(last) {
+    if (!last) return 'idle';
+    if (!last.ok) return 'down';
+    if (last.median == null) return 'down';
+    if (last.loss >= 0.4) return 'unstable';
+    if (last.median < 200) return 'good';
+    if (last.median < 500) return 'fair';
+    return 'slow';
+  }
+
+  function metricParts(value) {
+    if (value == null || !Number.isFinite(value)) return { text: '—', unit: '' };
+    if (value >= 1000) return { text: (value / 1000).toFixed(2), unit: 's' };
+    return { text: fmtMs(value), unit: 'ms' };
+  }
+
+  function setStat(el, value, emptyText) {
+    const parts = value == null ? { text: emptyText || '—', unit: '' } : metricParts(value);
+    el.textContent = '';
+    el.appendChild(document.createTextNode(parts.text));
+    if (parts.unit) {
+      const unit = document.createElement('span');
+      unit.className = 'unit';
+      unit.textContent = parts.unit;
+      el.appendChild(unit);
+    }
+  }
+
+  function reasonLabel(reason) {
+    switch (reason) {
+      case 'timeout': return 'timeout';
+      case 'blocked': return 'blocked';
+      case 'network': return 'no route';
+      default: return 'failed';
+    }
+  }
+
+  function errKind(error) {
+    if (!error) return 'error';
+    if (error.name === 'AbortError' || error.name === 'TimeoutError') return 'timeout';
+    if (IS_XDC) return 'blocked';
+    if (error instanceof TypeError) return 'network';
+    return 'error';
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Persistence
+   * ------------------------------------------------------------------ */
+
+  function defaultTargets() {
+    return DEFAULT_TARGETS.map((target) => ({
+      id: uid(),
+      label: target.label,
+      url: target.url,
+      accent: target.accent,
+      history: [],
+      last: null
+    }));
+  }
+
+  function sanitizeLast(last) {
+    if (!last || typeof last !== 'object') return null;
+    const samples = Array.isArray(last.samples) ? last.samples.slice(0, 8).map((sample) => {
+      if (!sample || typeof sample !== 'object') return { ms: null, err: 'error' };
+      return {
+        ms: Number.isFinite(sample.ms) && sample.ms > 0 ? sample.ms : null,
+        err: typeof sample.err === 'string' ? sample.err : null
+      };
+    }) : [];
+    return {
+      ts: Number.isFinite(last.ts) ? last.ts : 0,
+      median: Number.isFinite(last.median) ? last.median : null,
+      min: Number.isFinite(last.min) ? last.min : null,
+      max: Number.isFinite(last.max) ? last.max : null,
+      avg: Number.isFinite(last.avg) ? last.avg : null,
+      jitter: Number.isFinite(last.jitter) ? last.jitter : null,
+      loss: Number.isFinite(last.loss) ? clamp(last.loss, 0, 1) : 0,
+      ok: Number.isFinite(last.ok) ? last.ok : samples.filter((sample) => sample.ms != null).length,
+      samples,
+      reason: typeof last.reason === 'string' ? last.reason : null
+    };
+  }
+
+  function sanitizeTarget(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const url = normalizeUrl(raw.url);
+    if (!url) return null;
+    return {
+      id: typeof raw.id === 'string' && raw.id ? raw.id : uid(),
+      label: typeof raw.label === 'string' && raw.label.trim() ? raw.label.trim().slice(0, 60) : guessLabel(url),
+      url: cleanUrl(url),
+      accent: typeof raw.accent === 'string' && /^#[0-9a-f]{6}$/i.test(raw.accent) ? raw.accent : PALETTE[0],
+      history: Array.isArray(raw.history)
+        ? raw.history.slice(-HISTORY_MAX).map((value) => (Number.isFinite(value) && value > 0 ? value : null))
+        : [],
+      last: sanitizeLast(raw.last)
+    };
+  }
+
+  function load() {
+    let raw = null;
+    try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { raw = null; }
+    if (raw && Array.isArray(raw.targets)) {
+      const seen = new Set();
+      state.targets = raw.targets
+        .slice(0, MAX_TARGETS)
+        .map(sanitizeTarget)
+        .filter((target) => {
+          if (!target || seen.has(target.id)) return false;
+          seen.add(target.id);
+          return true;
+        });
+      const auto = raw.settings && Number(raw.settings.auto);
+      state.settings.auto = AUTO_VALUES.includes(auto) ? auto : 30;
+      state.lastRun = Number.isFinite(raw.lastRun) ? raw.lastRun : 0;
+    } else {
+      state.targets = defaultTargets();
+    }
+    if (state.targets.length && state.targets.every((target) => !target.last)) state.lastRun = 0;
+    els.auto.value = String(state.settings.auto);
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        version: 1,
+        settings: state.settings,
+        lastRun: state.lastRun,
+        targets: state.targets.map(({ id, label, url, accent, history, last }) => ({
+          id, label, url, accent, history, last
+        }))
+      }));
+    } catch (e) { /* private mode or quota — keep working in memory */ }
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Probing
+   * ------------------------------------------------------------------ */
+
+  async function probe(url) {
+    const base = url.split('#')[0];
+    const separator = base.includes('?') ? '&' : '?';
+    const target = base + separator + '_pd=' + Math.random().toString(36).slice(2, 10);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT);
+    const started = performance.now();
+    try {
+      await fetch(target, {
+        mode: 'no-cors',
+        cache: 'no-store',
+        credentials: 'omit',
+        redirect: 'follow',
+        referrerPolicy: 'no-referrer',
+        signal: controller.signal
+      });
+      return Math.max(1, Math.round((performance.now() - started) * 10) / 10);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function runTarget(target, options) {
+    if (target._running) return;
+    const count = (options && options.count) || PROBE_COUNT;
+    target._running = true;
+    target._progress = 0;
+    updateCard(target);
+
+    const samples = [];
+    let failures = 0;
+    for (let index = 0; index < count; index++) {
+      if (index > 0) await sleep(PROBE_GAP);
+      try {
+        const ms = await probe(target.url);
+        samples.push({ ms, err: null });
+      } catch (error) {
+        failures++;
+        samples.push({ ms: null, err: errKind(error) });
+      }
+      target._progress = index + 1;
+      updateCard(target);
+      if (failures >= 2) break; // fail fast: two dead probes is enough
+    }
+
+    const successful = samples.filter((sample) => sample.ms != null).map((sample) => sample.ms);
+    const attempts = samples.length;
+    const median = medianOf(successful);
+    target.last = {
+      ts: Date.now(),
+      median,
+      min: successful.length ? Math.min.apply(null, successful) : null,
+      max: successful.length ? Math.max.apply(null, successful) : null,
+      avg: successful.length ? successful.reduce((sum, value) => sum + value, 0) / successful.length : null,
+      jitter: jitterOf(successful),
+      loss: attempts ? (attempts - successful.length) / attempts : 1,
+      ok: successful.length,
+      samples,
+      reason: successful.length ? null : (samples[0] && samples[0].err) || 'error'
+    };
+    samples.forEach((sample) => {
+      target.history.push(sample.ms == null ? null : Math.round(sample.ms));
+    });
+    if (target.history.length > HISTORY_MAX) target.history = target.history.slice(-HISTORY_MAX);
+    target._running = false;
+    target._progress = 0;
+    updateCard(target);
+    save();
+  }
+
+  async function runAll() {
+    if (runningAll) return;
+    if (!state.targets.length) {
+      toast('Add a site first — then Ping all.', { error: true });
+      els.input.focus();
+      return;
+    }
+    runningAll = true;
+    clearAuto();
+    setRunState(true);
+    state.targets.forEach((target) => updateCard(target));
+    renderSummary();
+
+    await Promise.all(state.targets.map((target) => runTarget(target)));
+
+    runningAll = false;
+    state.lastRun = Date.now();
+    save();
+    setRunState(false);
+    renderSummary();
+    renderTimes();
+    scheduleAuto();
+
+    if (IS_XDC && state.targets.every((target) => !target.last || !target.last.ok)) {
+      toast('Delta Chat blocked network access — that is the webxdc sandbox.');
+    }
+  }
+
+  function setRunState(isRunning) {
+    document.body.classList.toggle('is-running', isRunning);
+    els.run.disabled = isRunning;
+    els.runLabel.textContent = isRunning ? 'Pinging…' : RUN_LABEL;
+    els.run.setAttribute('aria-label', isRunning ? 'Pinging all targets' : RUN_LABEL);
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Cards
+   * ------------------------------------------------------------------ */
+
+  function createCard(target) {
+    const template = document.getElementById('card-template');
+    const fragment = template.content.cloneNode(true);
+    const el = fragment.querySelector('.card');
+    el.dataset.id = target.id;
+    const refs = {
+      el,
+      glyph: el.querySelector('.glyph'),
+      label: el.querySelector('.label'),
+      host: el.querySelector('.host'),
+      pill: el.querySelector('.pill'),
+      pillText: el.querySelector('.pill-text'),
+      ms: el.querySelector('.ms'),
+      spark: el.querySelector('.spark'),
+      area: el.querySelector('.spark-area'),
+      line: el.querySelector('.spark-line'),
+      dot: el.querySelector('.spark-dot'),
+      min: el.querySelector('.min'),
+      avg: el.querySelector('.avg'),
+      jitter: el.querySelector('.jitter'),
+      loss: el.querySelector('.loss'),
+      updated: el.querySelector('.updated'),
+      details: el.querySelector('.details'),
+      detailBody: el.querySelector('.detail-body'),
+      detailsBtn: el.querySelector('[data-act="details"]'),
+      removeBtn: el.querySelector('[data-act="remove"]'),
+      probeBtn: el.querySelector('[data-act="probe"]')
+    };
+    return { el, refs };
+  }
+
+  function buildGrid() {
+    for (const [id, card] of cards) {
+      if (!state.targets.some((target) => target.id === id)) {
+        card.el.remove();
+        cards.delete(id);
+      }
+    }
+    state.targets.forEach((target, index) => {
+      let card = cards.get(target.id);
+      if (!card) {
+        card = createCard(target);
+        cards.set(target.id, card);
+      }
+      card.el.style.setProperty('--i', String(index));
+      card.el.style.setProperty('--accent', target.accent);
+      card.refs.label.textContent = target.label;
+      card.refs.host.textContent = hostOf(target.url);
+      card.refs.glyph.textContent = (target.label || '?').trim().charAt(0) || '?';
+      card.el.setAttribute('aria-label', target.label + ' — ' + hostOf(target.url));
+      els.grid.appendChild(card.el);
+      updateCard(target);
+    });
+
+    let empty = els.grid.querySelector('.empty');
+    if (!state.targets.length && !empty) {
+      empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.innerHTML = '<b>No targets yet.</b>Add a site below and press Ping all.';
+      els.grid.appendChild(empty);
+    } else if (state.targets.length && empty) {
+      empty.remove();
+    }
+    els.targetsHint.textContent = PROBE_COUNT + ' probes · HTTP round-trip';
+  }
+
+  function updateCard(target) {
+    const card = cards.get(target.id);
+    if (!card) return;
+    const { refs } = card;
+    const last = target.last;
+    const status = target._running ? 'checking' : statusOf(last);
+    refs.el.dataset.status = status;
+    refs.el.classList.toggle('is-running', !!target._running);
+
+    if (target._running) {
+      refs.pillText.textContent = 'Probe ' + (target._progress || 0) + '/' + PROBE_COUNT;
+      refs.ms.textContent = last && last.median != null ? fmtMs(last.median) : '—';
+      refs.el.classList.toggle('stale', !!last);
+    } else if (status === 'idle') {
+      refs.pillText.textContent = IS_XDC ? 'Sandbox' : 'Idle';
+      refs.ms.textContent = '—';
+      refs.el.classList.remove('stale');
+    } else if (status === 'down') {
+      refs.pillText.textContent = 'Down';
+      refs.ms.textContent = '—';
+      refs.el.classList.remove('stale');
+    } else {
+      refs.pillText.textContent = status === 'good' ? 'Online' : status === 'fair' ? 'Fair' : status === 'unstable' ? 'Flaky' : 'Slow';
+      refs.ms.textContent = fmtMs(last.median);
+      refs.el.classList.remove('stale');
+    }
+    refs.pill.title = target._running ? 'Probing' : status === 'down' ? 'Unreachable — no response' : status === 'idle' ? 'Not measured yet' : refs.pillText.textContent;
+    card.el.setAttribute('aria-label', target.label + ' — ' + hostOf(target.url) + ', ' + refs.pillText.textContent);
+
+    if (IS_XDC && status === 'idle') {
+      refs.pillText.textContent = 'Sandboxed';
+      refs.updated.textContent = 'Open in browser';
+    } else if (target._running) {
+      refs.updated.textContent = 'Measuring…';
+    } else if (last) {
+      refs.updated.textContent = timeAgo(last.ts);
+      refs.updated.dataset.ts = String(last.ts);
+    } else {
+      refs.updated.textContent = 'Not checked';
+      refs.updated.removeAttribute('data-ts');
+    }
+
+    const show = !target._running && last;
+    refs.min.textContent = show && last.min != null ? fmtMs(last.min) : '—';
+    refs.avg.textContent = show && last.avg != null ? fmtMs(last.avg) : '—';
+    refs.jitter.textContent = show && last.jitter != null ? fmtMs(last.jitter) : '—';
+    refs.loss.textContent = show ? Math.round(last.loss * 100) + '%' : '—';
+    refs.loss.classList.toggle('is-bad', !!show && last.loss > 0);
+
+    renderSpark(card, target);
+
+    if (!refs.details.hidden) renderDetails(card, target, true);
+    refs.probeBtn.disabled = !!target._running || runningAll;
+  }
+
+  function renderSpark(card, target) {
+    const values = target.history.slice(-HISTORY_MAX);
+    const width = 240;
+    const height = 50;
+    const padY = 7;
+
+    if (!values.length) {
+      card.refs.line.setAttribute('d', '');
+      card.refs.area.setAttribute('d', '');
+      card.refs.dot.setAttribute('cx', '-10');
+      card.refs.dot.setAttribute('cy', '-10');
+      card.refs.dot.style.display = 'none';
+      return;
+    }
+
+    const known = values.filter((value) => value != null);
+    if (!known.length) {
+      card.refs.line.setAttribute('d', '');
+      card.refs.area.setAttribute('d', '');
+      card.refs.dot.setAttribute('cx', '-10');
+      card.refs.dot.setAttribute('cy', '-10');
+      card.refs.dot.style.display = 'none';
+      return;
+    }
+    let min = Math.min.apply(null, known);
+    let max = Math.max.apply(null, known);
+    if (max - min < 24) {
+      const center = (min + max) / 2;
+      min = Math.max(0, center - 12);
+      max = center + 12;
+    }
+    if (min === max) {
+      min = Math.max(0, min - 10);
+      max = max + 10;
+    }
+    const span = max - min || 1;
+    const stepX = values.length > 1 ? width / (values.length - 1) : 0;
+    const pointFor = (value, index) => {
+      const x = values.length > 1 ? index * stepX : width - 4;
+      const y = padY + (1 - (value - min) / span) * (height - padY * 2);
+      return [x, y];
+    };
+
+    let linePath = '';
+    let areaPath = '';
+    let segment = [];
+    let lastPoint = null;
+
+    const flush = () => {
+      if (!segment.length) return;
+      linePath += 'M' + segment.map((point) => point[0].toFixed(1) + ' ' + point[1].toFixed(1)).join('L');
+      const first = segment[0];
+      const last = segment[segment.length - 1];
+      areaPath += 'M' + first[0].toFixed(1) + ' ' + height + 'L' + first[0].toFixed(1) + ' ' + first[1].toFixed(1)
+        + segment.slice(1).map((point) => 'L' + point[0].toFixed(1) + ' ' + point[1].toFixed(1)).join('')
+        + 'L' + last[0].toFixed(1) + ' ' + height + 'Z';
+      segment = [];
+    };
+
+    values.forEach((value, index) => {
+      if (value == null) {
+        flush();
+        return;
+      }
+      const point = pointFor(value, index);
+      segment.push(point);
+      lastPoint = point;
+    });
+    flush();
+
+    card.refs.line.setAttribute('d', linePath);
+    card.refs.area.setAttribute('d', areaPath);
+    if (lastPoint) {
+      card.refs.dot.setAttribute('cx', lastPoint[0].toFixed(1));
+      card.refs.dot.setAttribute('cy', lastPoint[1].toFixed(1));
+      card.refs.dot.style.display = '';
+    } else {
+      card.refs.dot.setAttribute('cx', '-10');
+      card.refs.dot.setAttribute('cy', '-10');
+      card.refs.dot.style.display = 'none';
+    }
+  }
+
+  function renderDetails(card, target, force) {
+    const refs = card.refs;
+    if (!force && refs.details.hidden) return;
+    const body = refs.detailBody;
+    body.textContent = '';
+
+    if (!target.last) {
+      const empty = document.createElement('p');
+      empty.className = 'detail-empty';
+      empty.textContent = 'No measurements yet.';
+      body.appendChild(empty);
+    } else {
+      const list = document.createElement('ol');
+      list.className = 'probes';
+      target.last.samples.forEach((sample, index) => {
+        const item = document.createElement('li');
+        const label = document.createElement('span');
+        label.textContent = 'Probe ' + (index + 1);
+        const value = document.createElement('b');
+        if (sample.ms != null) {
+          value.textContent = fmtMs(sample.ms) + ' ms';
+        } else {
+          value.textContent = reasonLabel(sample.err);
+          value.className = 'bad';
+        }
+        item.appendChild(label);
+        item.appendChild(value);
+        list.appendChild(item);
+      });
+      body.appendChild(list);
+
+      const meta = document.createElement('p');
+      meta.className = 'detail-meta';
+      const loss = Math.round(target.last.loss * 100);
+      meta.textContent = 'Loss ' + loss + '% · ' + target.last.samples.length + ' probes · ' + new Date(target.last.ts).toLocaleTimeString();
+      body.appendChild(meta);
+    }
+
+    const urlLine = document.createElement('p');
+    urlLine.className = 'detail-url';
+    urlLine.appendChild(document.createTextNode('URL '));
+    const code = document.createElement('code');
+    code.textContent = target.url;
+    urlLine.appendChild(code);
+    body.appendChild(urlLine);
+  }
+
+  function removeTarget(id) {
+    const index = state.targets.findIndex((target) => target.id === id);
+    if (index < 0) return;
+    const target = state.targets[index];
+    state.targets.splice(index, 1);
+    save();
+    buildGrid();
+    renderSummary();
+    toast('Removed ' + target.label, {
+      label: 'Undo',
+      action: () => {
+        state.targets.splice(clamp(index, 0, state.targets.length), 0, target);
+        save();
+        buildGrid();
+        renderSummary();
+        scheduleAuto();
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Header summary
+   * ------------------------------------------------------------------ */
+
+  function renderSummary() {
+    const total = state.targets.length;
+    const checked = state.targets.filter((target) => target.last);
+    const reachable = checked.filter((target) => target.last.ok > 0);
+    const unreachable = checked.filter((target) => !target.last.ok);
+    const flaky = reachable.filter((target) => target.last.loss >= 0.4);
+    const medians = reachable.map((target) => target.last.median).filter((value) => value != null);
+    const bests = reachable.map((target) => target.last.min).filter((value) => value != null);
+    const losses = checked.map((target) => target.last.loss);
+
+    els.sumOnline.innerHTML = total ? String(reachable.length) + '<span class="unit">/' + total + '</span>' : '—';
+    setStat(els.sumMedian, medians.length ? medianOf(medians) : null);
+    setStat(els.sumBest, bests.length ? Math.min.apply(null, bests) : null);
+    els.sumLoss.textContent = losses.length ? Math.round((losses.reduce((sum, value) => sum + value, 0) / losses.length) * 100) + '%' : '—';
+
+    let tone = 'idle';
+    let title = 'Ready when you are';
+    let sub = 'Five probes per target, measured straight from this device. No backend, no accounts, no tracking.';
+
+    if (runningAll) {
+      tone = 'checking';
+      title = 'Measuring the pulse';
+      sub = 'Sending five probes to every target in parallel. Slow hosts time out after four seconds.';
+    } else if (!checked.length) {
+      if (IS_XDC) {
+        title = 'PingDesk, sandboxed';
+        sub = 'Delta Chat blocks network access for mini apps. The same app in your browser measures real latency.';
+      } else if (total) {
+        title = 'Ready when you are';
+        sub = 'Tap Ping all — five probes per target, straight from this device.';
+      } else {
+        title = 'One small pulse';
+        sub = 'Add any site below to watch its latency, jitter and packet loss.';
+      }
+    } else if (!reachable.length) {
+      tone = 'bad';
+      title = 'Nothing responded';
+      sub = 'All probes failed or timed out. Check your connection — or tap a card’s refresh to retry.';
+    } else if (unreachable.length) {
+      tone = 'warn';
+      title = unreachable.length + (unreachable.length === 1 ? ' target is' : ' targets are') + ' unreachable';
+      sub = 'The rest are online. Some networks block chatmail relays or filter specific hosts.';
+    } else if (flaky.length) {
+      tone = 'warn';
+      title = flaky.length === 1 ? 'One target is flaky' : flaky.length + ' targets are flaky';
+      sub = 'They answered, but dropped at least two probes. Loss above 40% looks exactly like this.';
+    } else {
+      const worst = Math.max.apply(null, medians);
+      if (worst >= 500) {
+        tone = 'warn';
+        title = 'The network feels heavy';
+        sub = 'Everything answered, but at least one target is slower than 500 ms.';
+      } else {
+        tone = 'good';
+        title = 'All systems nominal';
+        sub = 'Every target answered. Median latency stays under half a second.';
+      }
+    }
+
+    els.hero.dataset.tone = tone;
+    els.heroStatus.textContent = title;
+    els.heroSub.textContent = sub;
+    els.targetsHint.textContent = runningAll
+      ? 'Measuring now · 5 probes'
+      : state.lastRun && checked.length
+        ? 'Checked ' + timeAgo(state.lastRun) + ' · 5 probes'
+        : total ? '5 probes · HTTP round-trip' : 'Nothing to ping yet';
+
+    document.title = tone === 'checking' ? 'PingDesk · measuring…' : 'PingDesk';
+  }
+
+  function renderTimes() {
+    state.targets.forEach((target) => {
+      const card = cards.get(target.id);
+      if (!card || !target.last || target._running) return;
+      if (!card.refs.details.hidden) return;
+      card.refs.updated.textContent = timeAgo(target.last.ts);
+    });
+    if (state.lastRun) els.targetsHint.textContent = 'Checked ' + timeAgo(state.lastRun) + ' · 5 probes';
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Auto refresh
+   * ------------------------------------------------------------------ */
+
+  function clearAuto() {
+    if (autoTimer) {
+      clearTimeout(autoTimer);
+      autoTimer = null;
+    }
+  }
+
+  function scheduleAuto() {
+    clearAuto();
+    if (IS_XDC || !state.settings.auto || !state.targets.length) return;
+    autoTimer = setTimeout(() => {
+      if (document.hidden) {
+        scheduleAuto();
+        return;
+      }
+      runAll();
+    }, state.settings.auto * 1000);
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Add / target actions
+   * ------------------------------------------------------------------ */
+
+  function addTarget(raw) {
+    const url = normalizeUrl(raw);
+    if (!url) {
+      els.input.classList.remove('shake');
+      void els.input.offsetWidth;
+      els.input.classList.add('shake');
+      toast('That does not look like a URL — try example.com', { error: true });
+      els.input.focus();
+      return false;
+    }
+    if (state.targets.length >= MAX_TARGETS) {
+      toast('Twelve targets is plenty. Remove one first.', { error: true });
+      return false;
+    }
+    const clean = cleanUrl(url);
+    if (state.targets.some((target) => target.url === clean)) {
+      toast('Already on the list.');
+      return false;
+    }
+    const target = {
+      id: uid(),
+      label: guessLabel(url),
+      url: clean,
+      accent: PALETTE[state.targets.length % PALETTE.length],
+      history: [],
+      last: null
+    };
+    state.targets.push(target);
+    save();
+    buildGrid();
+    renderSummary();
+    els.input.value = '';
+    toast('Added ' + target.label);
+    if (!IS_XDC) {
+      runTarget(target).then(() => {
+        renderSummary();
+        renderTimes();
+        save();
+      });
+    } else {
+      updateCard(target);
+    }
+    return true;
+  }
+
+  function copyText(text, message) {
+    const done = () => toast(message || 'Copied to clipboard.');
+    const fallback = () => {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.left = '-9999px';
+      document.body.appendChild(area);
+      area.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      area.remove();
+      if (ok) done();
+      else toast('Copy failed — select the text manually.', { error: true });
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  function buildReport() {
+    const lines = [];
+    lines.push('PingDesk report');
+    lines.push(state.lastRun ? new Date(state.lastRun).toLocaleString() : 'not measured yet');
+    lines.push('');
+    state.targets.forEach((target) => {
+      if (!target.last) {
+        lines.push(target.label + ' (' + target.url + '): not checked');
+        return;
+      }
+      if (!target.last.ok) {
+        lines.push(target.label + ' (' + target.url + '): unreachable (' + reasonLabel(target.last.reason) + ')');
+        return;
+      }
+      lines.push(
+        target.label + ' (' + target.url + '): ' + fmtMs(target.last.median) + ' ms median · '
+        + 'min ' + fmtMs(target.last.min) + ' · avg ' + fmtMs(target.last.avg) + ' · jitter ' + fmtMs(target.last.jitter)
+        + ' · loss ' + Math.round(target.last.loss * 100) + '%'
+      );
+    });
+    lines.push('');
+    lines.push('HTTP round-trip from this device, not ICMP.');
+    return lines.join('\n');
+  }
+
+  function exportJson() {
+    const payload = {
+      app: 'PingDesk',
+      version: 1,
+      generatedAt: new Date().toISOString(),
+      lastRun: state.lastRun ? new Date(state.lastRun).toISOString() : null,
+      targets: state.targets.map((target) => ({
+        label: target.label,
+        url: target.url,
+        status: statusOf(target.last),
+        last: target.last,
+        history: target.history
+      }))
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'pingdesk-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    toast('Report exported.');
+  }
+
+  function shareApp() {
+    if (IS_XDC && window.webxdc && typeof window.webxdc.sendToChat === 'function') {
+      window.webxdc.sendToChat({ text: 'PingDesk — network pulse for Delta Chat, Google and your sites: ' + WEB_URL })
+        .catch(() => copyText(WEB_URL));
+      return;
+    }
+    if (navigator.share) {
+      navigator.share({
+        title: 'PingDesk',
+        text: 'Ping the Delta Chat relay, Google and your own sites — five probes, honest metrics.',
+        url: WEB_URL
+      }).catch(() => {});
+      return;
+    }
+    copyText(WEB_URL, 'Web app link copied.');
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Toasts
+   * ------------------------------------------------------------------ */
+
+  function toast(message, options) {
+    const settings = options || {};
+    const el = document.createElement('div');
+    el.className = 'toast' + (settings.error ? ' error' : '');
+    const text = document.createElement('span');
+    text.className = 'toast-msg';
+    text.textContent = message;
+    el.appendChild(text);
+
+    let timer = null;
+    const dismiss = () => {
+      if (timer) clearTimeout(timer);
+      el.classList.add('is-out');
+      setTimeout(() => el.remove(), 240);
+    };
+
+    if (typeof settings.action === 'function') {
+      const action = document.createElement('button');
+      action.type = 'button';
+      action.className = 'toast-action';
+      action.textContent = settings.label || 'Undo';
+      action.addEventListener('click', () => {
+        settings.action();
+        dismiss();
+      });
+      el.appendChild(action);
+    }
+
+    els.toasts.appendChild(el);
+    while (els.toasts.children.length > 3) els.toasts.firstElementChild.remove();
+    timer = setTimeout(dismiss, settings.error ? 5000 : 3800);
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Theme
+   * ------------------------------------------------------------------ */
+
+  function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    els.themeIcon.setAttribute('href', theme === 'dark' ? '#i-sun' : '#i-moon');
+    els.themeBtn.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#060d10' : '#eef5f2');
+    try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* noop */ }
+  }
+
+  function toggleTheme() {
+    applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Wiring
+   * ------------------------------------------------------------------ */
+
+  function bindEvents() {
+    els.run.addEventListener('click', runAll);
+
+    els.auto.addEventListener('change', () => {
+      const value = Number(els.auto.value);
+      state.settings.auto = AUTO_VALUES.includes(value) ? value : 30;
+      save();
+      scheduleAuto();
+      if (state.settings.auto) toast('Auto-ping every ' + (state.settings.auto >= 60 ? state.settings.auto / 60 + ' min' : state.settings.auto + ' s') + '.');
+    });
+
+    els.form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      addTarget(els.input.value);
+    });
+
+    document.querySelectorAll('.chip').forEach((chip) => {
+      chip.addEventListener('click', () => addTarget(chip.dataset.url));
+    });
+
+    els.grid.addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-act]');
+      if (!button) return;
+      const cardEl = button.closest('.card');
+      if (!cardEl) return;
+      const target = state.targets.find((item) => item.id === cardEl.dataset.id);
+      if (!target) return;
+
+      if (button.dataset.act === 'probe') {
+        if (target._running || runningAll) return;
+        runTarget(target).then(() => {
+          renderSummary();
+          renderTimes();
+          if (IS_XDC && !target.last.ok) toast('Still blocked — this build runs inside Delta Chat’s sandbox.', { error: true });
+        });
+      } else if (button.dataset.act === 'remove') {
+        removeTarget(target.id);
+      } else if (button.dataset.act === 'details') {
+        const open = button.getAttribute('aria-expanded') !== 'true';
+        button.setAttribute('aria-expanded', String(open));
+        cardEl.querySelector('.details').hidden = !open;
+        if (open) renderDetails(cards.get(target.id), target, true);
+      }
+    });
+
+    els.themeBtn.addEventListener('click', toggleTheme);
+
+    els.copyReport.addEventListener('click', () => {
+      if (!state.targets.length || !state.targets.some((target) => target.last)) {
+        toast('Nothing to report yet — run a ping first.', { error: true });
+        return;
+      }
+      copyText(buildReport(), 'Report copied.');
+    });
+
+    els.exportJson.addEventListener('click', exportJson);
+    els.shareApp.addEventListener('click', shareApp);
+
+    if (IS_XDC) {
+      els.sandbox.hidden = false;
+      if (els.shareLink) {
+        els.shareLink.addEventListener('click', () => {
+          if (window.webxdc && typeof window.webxdc.sendToChat === 'function') {
+            window.webxdc.sendToChat({ text: 'PingDesk — live network pulse: ' + WEB_URL })
+              .catch(() => copyText(WEB_URL));
+          } else {
+            copyText(WEB_URL, 'Web app link copied.');
+          }
+        });
+      }
+    }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const tag = (event.target && event.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'select' || tag === 'textarea' || (event.target && event.target.isContentEditable)) {
+        if (event.key === 'Escape') event.target.blur();
+        return;
+      }
+      if (event.key === 'r' || event.key === 'R') { event.preventDefault(); runAll(); }
+      else if (event.key === 'a' || event.key === 'A') { event.preventDefault(); els.input.focus(); }
+      else if (event.key === 't' || event.key === 'T') { toggleTheme(); }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      if (!state.settings.auto || IS_XDC) return;
+      if (Date.now() - (state.lastRun || 0) > state.settings.auto * 1000) {
+        runAll();
+      } else {
+        scheduleAuto();
+      }
+    });
+
+    window.addEventListener('online', () => {
+      if (IS_XDC) return;
+      toast('Back online — pinging again.');
+      if (!runningAll) runAll();
+    });
+  }
+
+  function init() {
+    if (IS_XDC) document.body.classList.add('is-xdc');
+    if ('serviceWorker' in navigator && !IS_XDC && /^https?:$/.test(location.protocol)) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+
+    applyTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+    load();
+    bindEvents();
+    renderSummary();
+    buildGrid();
+    renderTimes();
+    tickTimer = setInterval(() => {
+      renderTimes();
+      if (state.lastRun && !runningAll) renderSummary();
+    }, 1000);
+
+    if (IS_XDC) {
+      setRunState(false);
+      return;
+    }
+    if (state.targets.length) {
+      setTimeout(runAll, 350);
+    } else {
+      scheduleAuto();
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

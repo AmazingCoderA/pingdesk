@@ -1,0 +1,17 @@
+{
+  "name": "PingDesk — network pulse",
+  "short_name": "PingDesk",
+  "description": "Ping the Delta Chat relay, Google and any site you add. Five probes, honest HTTP round-trip metrics, no backend.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#060d10",
+  "theme_color": "#060d10",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

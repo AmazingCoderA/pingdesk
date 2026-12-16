@@ -1,0 +1,40 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  xdc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build the webxdc container
+        run: node scripts/build-xdc.mjs
+
+      - name: Verify the archive
+        run: |
+          python - <<'PY'
+          import zipfile
+          archive = zipfile.ZipFile('dist/pingdesk.xdc')
+          assert archive.testzip() is None, 'corrupt zip'
+          names = archive.namelist()
+          assert 'index.html' in names, names
+          assert 'manifest.toml' in names, names
+          assert archive.read('index.html'), 'empty index.html'
+          print('verified:', ', '.join(names))
+          PY
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/pingdesk.xdc
+          generate_release_notes: true

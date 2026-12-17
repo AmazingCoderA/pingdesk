@@ -2,10 +2,10 @@
 
 <img src="icons/icon-192.png" width="88" height="88" alt="PingDesk icon">
 
-# PingDesk
+# PingDesk — Delta Chat network pulse
 
-**Сетевой пульс для Delta Chat, Google и любых ваших сайтов.**
-Пять замеров на цель, честные метрики HTTP round-trip, ноль бэкенда.
+**Мини-приложение для Delta Chat (webxdc) + веб-версия/PWA.**
+Пульс до Delta Chat relay, Google и любых ваших сайтов: пять замеров, честные метрики HTTP round-trip, ноль бэкенда.
 
 [![Web app](https://img.shields.io/badge/open-web_app-2dd4bf?style=flat-square)](https://amazingcodera.github.io/pingdesk/)
 [![PWA](https://img.shields.io/badge/PWA-installable-60a5fa?style=flat-square)](https://amazingcodera.github.io/pingdesk/)
